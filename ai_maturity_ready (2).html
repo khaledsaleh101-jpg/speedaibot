@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Maturity Assessment Platform</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:system-ui,-apple-system,sans-serif;background:#F8FAFC;color:#0F172A;}
+input,select{font-family:inherit;outline:none;}
+input:focus,select:focus{border-color:#2563EB !important;}
+button{font-family:inherit;cursor:pointer;}
+::-webkit-scrollbar{width:6px;} ::-webkit-scrollbar-track{background:#F1F5F9;} ::-webkit-scrollbar-thumb{background:#CBD5E1;border-radius:3px;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useCallback} = React;
+
+const DIMS=[
+  {key:'strategy',weight:0.28,icon:'🎯',name:{en:'Strategy',ar:'الاستراتيجية'},color:'#2563EB',light:'#EFF6FF',subs:[
+    {name:{en:'AI Vision & Objectives',ar:'رؤية الذكاء الاصطناعي وأهدافه'},qs:[
+      {en:'Does the org have a formally approved AI vision linked to top-level strategic goals?',ar:'هل توجد رؤية معتمدة رسمياً للذكاء الاصطناعي مرتبطة بأهداف المؤسسة العليا؟'},
+      {en:'Does the AI strategy span a clear 3–5 year horizon with periodic review cycles?',ar:'هل تمتد استراتيجية الذكاء الاصطناعي لأفق زمني 3-5 سنوات مع مراجعات دورية؟'},
+      {en:'Does the org link AI initiatives to quantifiable strategic KPIs?',ar:'هل تربط المؤسسة مبادرات الذكاء الاصطناعي بأهداف رقمية قابلة للقياس؟'},
+      {en:'Does the org maintain a detailed prioritised roadmap of AI use cases?',ar:'هل تمتلك المؤسسة خارطة طريق تفصيلية لتطبيقات الذكاء الاصطناعي مرتبة بالأولويات؟'},
+      {en:'Does the strategy include future-state scenarios and sector AI trend analysis?',ar:'هل تشمل الاستراتيجية سيناريوهات مستقبلية وتحليل اتجاهات الذكاء الاصطناعي؟'},
+      {en:'Do board members and senior leadership publicly champion the AI strategy?',ar:'هل يتبنى أعضاء القيادة العليا استراتيجية الذكاء الاصطناعي ويدعمونها علناً؟'},
+      {en:'Does the strategy address the social and ethical impacts of AI?',ar:'هل تأخذ الاستراتيجية بعين الاعتبار التأثير الاجتماعي والأخلاقي للذكاء الاصطناعي؟'},
+      {en:'Does the org have a formal periodic process to review and update the AI strategy?',ar:'هل تمتلك المؤسسة عملية رسمية دورية لمراجعة وتحديث استراتيجية الذكاء الاصطناعي؟'},
+    ]},
+    {name:{en:'Governance & Framework',ar:'الحوكمة والإطار التنظيمي'},qs:[
+      {en:'Is there a dedicated AI steering committee with multi-level membership?',ar:'هل توجد لجنة توجيهية مخصصة للذكاء الاصطناعي بعضوية متعددة المستويات؟'},
+      {en:'Is there a written approved policy governing AI use across the org?',ar:'هل توجد سياسة مكتوبة ومعتمدة لاستخدام الذكاء الاصطناعي في المؤسسة؟'},
+      {en:'Is there an approved ethical framework governing AI development and use?',ar:'هل يوجد إطار أخلاقي معتمد يحكم تطوير واستخدام الذكاء الاصطناعي؟'},
+      {en:'Are there clear accountability mechanisms for AI-driven decisions?',ar:'هل توجد آليات واضحة للمساءلة والمسؤولية عن قرارات الذكاء الاصطناعي؟'},
+      {en:'Does the org have an AI risk management framework?',ar:'هل تمتلك المؤسسة إطار عمل لإدارة مخاطر الذكاء الاصطناعي؟'},
+      {en:'Is there a formal approval process for AI solutions before production?',ar:'هل تمتلك المؤسسة آلية رسمية لاعتماد حلول الذكاء الاصطناعي قبل نشرها؟'},
+      {en:'Is there a post-deployment monitoring procedure for live AI models?',ar:'هل يوجد إجراء رسمي لمراقبة النماذج المنشورة بعد التشغيل؟'},
+      {en:'Does the org have a clear policy for engaging external AI vendors?',ar:'هل تمتلك المؤسسة سياسة واضحة للتعامل مع موردي الذكاء الاصطناعي الخارجيين؟'},
+    ]},
+    {name:{en:'Strategic Alignment',ar:'التوافق مع استراتيجية المؤسسة'},qs:[
+      {en:"Are AI initiatives directly linked to the org's strategic priorities?",ar:'هل ترتبط مبادرات الذكاء الاصطناعي ارتباطاً مباشراً بالأولويات الاستراتيجية؟'},
+      {en:'Do business units participate in setting AI initiative priorities?',ar:'هل تشارك وحدات الأعمال في تحديد أولويات مبادرات الذكاء الاصطناعي؟'},
+      {en:'Is the AI strategy coordinated with the broader digital transformation?',ar:'هل يوجد تنسيق بين استراتيجية الذكاء الاصطناعي واستراتيجية التحول الرقمي الشاملة؟'},
+      {en:'Does the strategy account for external stakeholder needs?',ar:'هل تأخذ الاستراتيجية بعين الاعتبار احتياجات أصحاب المصلحة الخارجيين؟'},
+      {en:'Is there a clear operating model defining how AI integrates into the business?',ar:'هل يوجد نموذج تشغيلي واضح لكيفية دمج الذكاء الاصطناعي في الأعمال؟'},
+      {en:'Is there a Portfolio Management framework for prioritising AI projects?',ar:'هل توجد آلية لإدارة محفظة مشاريع الذكاء الاصطناعي وترتيب أولوياتها؟'},
+    ]},
+    {name:{en:'Impact Measurement & ROI',ar:'قياس الأثر والعائد على الاستثمار'},qs:[
+      {en:'Does the org have a formal methodology to measure ROI on AI projects?',ar:'هل تمتلك المؤسسة منهجية رسمية لقياس العائد على الاستثمار في مشاريع الذكاء الاصطناعي؟'},
+      {en:'Is the quantitative impact of AI projects measured?',ar:'هل يتم قياس الأثر الكمي لمشاريع الذكاء الاصطناعي؟'},
+      {en:'Is there an AI KPI dashboard that leadership reviews regularly?',ar:'هل توجد لوحة متابعة لمؤشرات أداء الذكاء الاصطناعي يراجعها المسؤولون دورياً؟'},
+      {en:'Does the org publish periodic reports showing AI project value?',ar:'هل تُصدر المؤسسة تقارير دورية تبين قيمة مشاريع الذكاء الاصطناعي للقيادة؟'},
+      {en:'Does the org have gate-review criteria for project continuation?',ar:'هل تمتلك المؤسسة معايير لمراجعة استمرار أو إيقاف المشاريع منخفضة الأثر؟'},
+    ]},
+    {name:{en:'Compliance & Legal',ar:'الامتثال والجوانب القانونية'},qs:[
+      {en:'Does the org monitor AI legislation and regulations?',ar:'هل تتابع المؤسسة التشريعات والأنظمة المتعلقة بالذكاء الاصطناعي محلياً ودولياً؟'},
+      {en:'Is there coordination between the AI team and the legal team?',ar:'هل يوجد تنسيق بين فريق الذكاء الاصطناعي والفريق القانوني لضمان الامتثال؟'},
+      {en:'Does the org have mechanisms to detect and mitigate bias in AI models?',ar:'هل تمتلك المؤسسة آليات للكشف عن التحيز في نماذج الذكاء الاصطناعي ومعالجته؟'},
+      {en:'Does the org have a clear data privacy policy for AI applications?',ar:'هل تمتلك المؤسسة سياسة واضحة لحماية خصوصية البيانات في تطبيقات الذكاء الاصطناعي؟'},
+      {en:'Is there a system to document model decisions and ensure explainability?',ar:'هل يوجد نظام لتوثيق قرارات النماذج وضمان قابلية التفسير والشرح؟'},
+      {en:'Does the org have an incident response plan for AI failures?',ar:'هل تمتلك المؤسسة خطة استجابة للحوادث المرتبطة بتطبيقات الذكاء الاصطناعي؟'},
+    ]},
+  ]},
+  {key:'enablers',weight:0.24,icon:'⚡',name:{en:'Enablers',ar:'الممكنات'},color:'#7C3AED',light:'#F5F3FF',subs:[
+    {name:{en:'Human Capital & Competencies',ar:'الكوادر البشرية والكفاءات'},qs:[
+      {en:'Does the org employ dedicated Data Scientists internally?',ar:'هل تمتلك المؤسسة علماء بيانات متخصصين ضمن كيانها؟'},
+      {en:'Are there specialist ML Engineers for model development?',ar:'هل يوجد مهندسو تعلم آلة متخصصون في تطوير النماذج؟'},
+      {en:'Are there Data Engineers for building AI data pipelines?',ar:'هل يوجد مهندسو بيانات لبناء وصيانة خطوط بيانات الذكاء الاصطناعي؟'},
+      {en:'Is there a clear strategy to attract specialist AI talent?',ar:'هل توجد استراتيجية واضحة لاستقطاب المواهب المتخصصة في الذكاء الاصطناعي؟'},
+      {en:'Is there a clear career path for AI specialists within the org?',ar:'هل يوجد مسار وظيفي واضح لمتخصصي الذكاء الاصطناعي داخل المؤسسة؟'},
+      {en:'Is there a programme to upskill existing employees in AI?',ar:'هل يوجد برنامج لتطوير مهارات الذكاء الاصطناعي لدى الموظفين الحاليين؟'},
+      {en:'Is there a dedicated AI awareness programme for senior leadership?',ar:'هل يوجد برنامج خاص لبناء الوعي بالذكاء الاصطناعي لدى القيادة العليا؟'},
+      {en:"Does the org measure employees' digital readiness periodically?",ar:'هل تقيس المؤسسة مستوى الجاهزية الرقمية للموظفين بشكل دوري؟'},
+      {en:'Are there retention programmes for AI specialists?',ar:'هل توجد برامج للحفاظ على المواهب والحد من تسرب متخصصي الذكاء الاصطناعي؟'},
+    ]},
+    {name:{en:'Culture, Leadership & Change',ar:'الثقافة والقيادة والتغيير'},qs:[
+      {en:'Does senior leadership encourage experimentation and tolerate failure?',ar:'هل تشجع القيادة العليا على التجريب وتقبّل الفشل كجزء من رحلة الذكاء الاصطناعي؟'},
+      {en:'Do departmental managers support AI initiatives?',ar:'هل يقتنع مديرو الأقسام بأهمية الذكاء الاصطناعي ويدعمون مبادراته؟'},
+      {en:'Do employees feel secure about the AI transition?',ar:'هل يشعر موظفو المؤسسة بالأمان تجاه التحول للذكاء الاصطناعي؟'},
+      {en:'Are there formal mechanisms to capture employee AI ideas?',ar:'هل توجد آليات رسمية لاستقبال أفكار الموظفين حول الذكاء الاصطناعي؟'},
+      {en:'Does the org have internal AI Communities of Practice?',ar:'هل تمتلك المؤسسة مجتمعات ممارسة داخلية حول الذكاء الاصطناعي؟'},
+      {en:"Is AI achievement recognised in the org's recognition system?",ar:'هل يُقدَّر ويُكافأ الإنجاز في مجال الذكاء الاصطناعي ضمن منظومة التقدير؟'},
+      {en:'Are there programmes facilitating collaboration between business and AI teams?',ar:'هل توجد برامج لتسهيل التعاون بين فرق الأعمال وفرق الذكاء الاصطناعي؟'},
+      {en:'Does the org measure AI culture maturity continuously?',ar:'هل تمتلك المؤسسة آليات لقياس مستوى ثقافة الذكاء الاصطناعي والتحسين المستمر؟'},
+    ]},
+    {name:{en:'Partnerships & Ecosystem',ar:'الشراكات والنظام البيئي'},qs:[
+      {en:'Does the org have effective partnerships with universities in AI?',ar:'هل تمتلك المؤسسة شراكات فاعلة مع جامعات أو مراكز بحثية في الذكاء الاصطناعي؟'},
+      {en:'Does the org participate in sector AI alliances?',ar:'هل تشارك المؤسسة في تحالفات أو اتحادات قطاعية متعلقة بالذكاء الاصطناعي؟'},
+      {en:'Does the org have a trusted diverse AI vendor ecosystem?',ar:'هل تمتلك المؤسسة منظومة موردي ذكاء اصطناعي موثوقة ومتنوعة؟'},
+      {en:'Are there mechanisms to regularly evaluate AI vendor performance?',ar:'هل توجد آليات لتقييم أداء موردي الذكاء الاصطناعي بشكل منتظم؟'},
+      {en:'Does the org have a strategy for engaging major tech providers?',ar:'هل تمتلك المؤسسة استراتيجية للتعامل مع عمالقة التقنية ومزودي السحابة؟'},
+      {en:'Are there collaboration agreements with government bodies?',ar:'هل توجد اتفاقيات تعاون مع جهات حكومية لتطوير الذكاء الاصطناعي في القطاع؟'},
+    ]},
+    {name:{en:'Funding & Investment',ar:'التمويل والموارد والاستثمار'},qs:[
+      {en:'Is there a dedicated AI budget line in the annual plan?',ar:'هل توجد ميزانية مستقلة ومخصصة لمشاريع الذكاء الاصطناعي في خطة العمل السنوية؟'},
+      {en:'Is the scale of AI investment proportionate to targeted impact?',ar:'هل يتناسب حجم الاستثمار في الذكاء الاصطناعي مع مستهدفات الأثر والتحول؟'},
+      {en:'Does the org have a mechanism for rapid experimentation at low cost?',ar:'هل تمتلك المؤسسة آلية لاستيعاب التجريب السريع بتكاليف محدودة؟'},
+      {en:'Is the total cost of ownership of AI projects accurately tracked?',ar:'هل يتم تتبع التكاليف الإجمالية لمشاريع الذكاء الاصطناعي بدقة؟'},
+      {en:'Are there financial incentives to encourage internal AI development?',ar:'هل توجد حوافز مالية لتشجيع الابتكار وتطوير حلول ذكاء اصطناعي داخلية؟'},
+    ]},
+    {name:{en:'Leadership & Structure',ar:'القيادة التنفيذية والهيكل التنظيمي'},qs:[
+      {en:'Is there a C-level executive (CDO/CAO) overseeing AI initiatives?',ar:'هل يوجد مسؤول تنفيذي متخصص للإشراف على مبادرات الذكاء الاصطناعي؟'},
+      {en:'Does the AI executive have sufficient authority and resources?',ar:'هل يمتلك المسؤول التنفيذي للذكاء الاصطناعي صلاحيات وموارد كافية؟'},
+      {en:'Is there a central AI Centre of Excellence?',ar:'هل يوجد فريق مركزي للذكاء الاصطناعي يدعم المؤسسة بالكامل؟'},
+      {en:'Is there a clear model between the central AI team and business units?',ar:'هل يوجد نموذج واضح للتعاون بين الفريق المركزي للذكاء الاصطناعي ووحدات الأعمال؟'},
+      {en:'Do AI teams use Agile methodologies?',ar:'هل تتبنى فرق الذكاء الاصطناعي منهجيات رشيقة تتيح التسليم السريع؟'},
+      {en:'Does the structure include specialist roles like MLOps, AI PMs?',ar:'هل يتضمن الهيكل التنظيمي أدواراً متخصصة مثل MLOps ومدير منتج الذكاء الاصطناعي؟'},
+      {en:'Is there coordination between AI, IT, Security, and Data teams?',ar:'هل توجد آلية فعّالة للتنسيق بين الذكاء الاصطناعي وإدارات تقنية المعلومات والأمن؟'},
+      {en:'Do AI teams operate with clear work plans and defined KPIs?',ar:'هل تعمل فرق الذكاء الاصطناعي وفق خطط عمل واضحة مع مؤشرات أداء محددة؟'},
+    ]},
+  ]},
+  {key:'process',weight:0.22,icon:'🔄',name:{en:'Process Agility',ar:'مرونة الإجراءات'},color:'#059669',light:'#ECFDF5',subs:[
+    {name:{en:'Automation & AI Integration',ar:'أتمتة العمليات ودمج الذكاء الاصطناعي'},qs:[
+      {en:'Have automation-ready processes been identified for AI?',ar:'هل تم تحديد وتوثيق العمليات القابلة للأتمتة باستخدام الذكاء الاصطناعي؟'},
+      {en:'What proportion of processes are currently automated using AI?',ar:'ما حجم العمليات المُؤتمتة فعلياً باستخدام تقنيات الذكاء الاصطناعي؟'},
+      {en:'Has AI been integrated into strategic decision-making?',ar:'هل تم دمج الذكاء الاصطناعي في عمليات اتخاذ القرار الاستراتيجي والتشغيلي؟'},
+      {en:'Does the org have an MLOps platform managing the AI model lifecycle?',ar:'هل تمتلك المؤسسة منصة تشغيلية لإدارة دورة حياة نماذج الذكاء الاصطناعي؟'},
+      {en:'Does the org have unified standards for deploying AI solutions?',ar:'هل تمتلك المؤسسة معايير موحدة لتطوير ونشر حلول الذكاء الاصطناعي؟'},
+      {en:'Does the org integrate AI into the customer/beneficiary experience?',ar:'هل تُدمج المؤسسة الذكاء الاصطناعي في تجربة المستفيد مباشرة؟'},
+      {en:'Does the org redesign processes to leverage AI?',ar:'هل تُعيد المؤسسة تصميم عملياتها للاستفادة من الذكاء الاصطناعي؟'},
+      {en:'Is there a system to auto-flag AI process deviations?',ar:'هل يوجد نظام لتتبع أداء عمليات الذكاء الاصطناعي وإبلاغ الانحرافات تلقائياً؟'},
+    ]},
+    {name:{en:'Agility & Responsiveness',ar:'الرشاقة والاستجابة للتغيير'},qs:[
+      {en:'Do AI teams adopt Agile methodologies?',ar:'هل تتبنى فرق الذكاء الاصطناعي منهجيات رشيقة في عملها؟'},
+      {en:'Can the org experiment with new AI ideas within weeks?',ar:'هل تستطيع المؤسسة تجريب أفكار ذكاء اصطناعي جديدة في فترة أسابيع قليلة؟'},
+      {en:'Does the org have Sandbox environments for AI experimentation?',ar:'هل تمتلك المؤسسة بيئات تطوير معزولة لتجريب حلول الذكاء الاصطناعي بأمان؟'},
+      {en:'Can the org deploy a new AI model in a reasonable timeframe?',ar:'هل تستطيع المؤسسة إنتاج نموذج ذكاء اصطناعي جديد ونشره خلال فترة زمنية معقولة؟'},
+      {en:'Does the org respond quickly to data changes affecting model accuracy?',ar:'هل تستجيب المؤسسة بسرعة لتغييرات بيانات الإدخال التي تؤثر على دقة النماذج؟'},
+      {en:'Can the org develop rapid AI solutions in emergencies?',ar:'هل تمتلك المؤسسة قدرة على تطوير حلول ذكاء اصطناعي سريعة في حالات الطوارئ؟'},
+      {en:'Does the org adopt an MVP approach in AI projects?',ar:'هل تتبنى المؤسسة نهج الحد الأدنى من المنتج القابل للتطبيق في مشاريع الذكاء الاصطناعي؟'},
+    ]},
+    {name:{en:'Change Management & Adoption',ar:'إدارة التغيير والتبني المؤسسي'},qs:[
+      {en:'Does the org have a formal change management methodology for AI?',ar:'هل تمتلك المؤسسة منهجية رسمية لإدارة التغيير المرافقة لمشاريع الذكاء الاصطناعي؟'},
+      {en:'Are end users involved in designing AI solutions from the start?',ar:'هل يُشرك المستخدمون النهائيون في تصميم وتطوير حلول الذكاء الاصطناعي من البداية؟'},
+      {en:'Is adequate training provided before AI solution launches?',ar:'هل تُقدَّم برامج تدريب كافية للمستخدمين قبل إطلاق حلول الذكاء الاصطناعي؟'},
+      {en:'Is there a mechanism to measure user adoption rates?',ar:'هل توجد آلية لقياس مستوى تبني المستخدمين لحلول الذكاء الاصطناعي؟'},
+      {en:'Is there a change ambassador programme?',ar:'هل يوجد برنامج لتعيين سفراء تغيير داخل الأقسام لدعم تبني الذكاء الاصطناعي؟'},
+      {en:'Does the org proactively address change resistance?',ar:'هل تُعالج المؤسسة مقاومة التغيير بشكل استباقي قبل إطلاق المشاريع؟'},
+      {en:'Is there a feedback mechanism to continuously improve AI solutions?',ar:'هل توجد آلية لتلقي ملاحظات المستخدمين وتحسين حلول الذكاء الاصطناعي باستمرار؟'},
+    ]},
+    {name:{en:'Quality, Ethics & Sustainability',ar:'الجودة والأخلاقيات والاستدامة'},qs:[
+      {en:'Are there documented quality standards for AI models?',ar:'هل توجد معايير جودة موثقة لنماذج الذكاء الاصطناعي من دقة وأداء وموثوقية؟'},
+      {en:'Are AI models subjected to regular stress and edge-case testing?',ar:'هل تخضع نماذج الذكاء الاصطناعي لاختبارات ضغط وسيناريوهات حافة منتظمة؟'},
+      {en:'Does the org apply Responsible AI (RAI) principles in practice?',ar:'هل تطبق المؤسسة مبادئ الذكاء الاصطناعي المسؤول بشكل فعلي؟'},
+      {en:'Is there a framework for assessing ethical impact before deployment?',ar:'هل يوجد إطار لتقييم الأثر الأخلاقي للحلول قبل نشرها؟'},
+      {en:'Are AI models evaluated for explainability?',ar:'هل تُقيَّم نماذج الذكاء الاصطناعي من حيث القدرة على الشرح والتفسير؟'},
+      {en:'Are there processes to verify training data integrity?',ar:'هل توجد عمليات للتحقق من سلامة وجودة البيانات المستخدمة في تدريب النماذج؟'},
+    ]},
+  ]},
+  {key:'infra',weight:0.26,icon:'🏗',name:{en:'Infrastructure',ar:'البنية التحتية'},color:'#D97706',light:'#FFFBEB',subs:[
+    {name:{en:'Data Ecosystem & Governance',ar:'منظومة البيانات وحوكمتها'},qs:[
+      {en:'Does the org have a comprehensive Data Catalog?',ar:'هل تمتلك المؤسسة سجلاً شاملاً لمصادر بياناتها وأنواعها وحجمها؟'},
+      {en:'Is there an approved data governance policy?',ar:'هل توجد سياسة حوكمة بيانات معتمدة تحدد ملكية البيانات وإجراءات الوصول؟'},
+      {en:'Is data quality measured regularly against defined standards?',ar:'هل يتم قياس جودة البيانات بشكل منتظم وفق معايير محددة؟'},
+      {en:'Does the org have a centralised data architecture?',ar:'هل تمتلك المؤسسة بنية بيانات مركزية لتجميع البيانات من مصادر متعددة؟'},
+      {en:'Are there automated Data Pipelines for efficient processing?',ar:'هل توجد خطوط أنابيب بيانات آلية لمعالجة البيانات بكفاءة؟'},
+      {en:'Does the org have sufficient historical data to train AI models?',ar:'هل تمتلك المؤسسة بيانات تاريخية كافية وموثوقة لتدريب نماذج الذكاء الاصطناعي؟'},
+      {en:'Are there mechanisms to handle missing or inconsistent data?',ar:'هل توجد آليات لمعالجة مشاكل البيانات المفقودة والمتكررة وغير المتسقة؟'},
+      {en:'Can the org process data and derive insights in real time?',ar:'هل تستطيع المؤسسة معالجة البيانات والحصول على رؤى في الوقت الفعلي؟'},
+      {en:'Is there a data classification system with tiered access controls?',ar:'هل يوجد نظام لتصنيف البيانات حسب حساسيتها والتحكم في الوصول إليها؟'},
+      {en:'Is there a dedicated team for Data Stewardship?',ar:'هل يوجد فريق أو دور مخصص لإدارة وجودة البيانات؟'},
+    ]},
+    {name:{en:'Cloud & Computing',ar:'البنية السحابية والحوسبة'},qs:[
+      {en:'Does the org operate on cloud environments supporting AI?',ar:'هل تعمل المؤسسة على بيئات سحابية تدعم متطلبات الحوسبة للذكاء الاصطناعي؟'},
+      {en:'Does the org have sufficient GPU/TPU resources?',ar:'هل تمتلك المؤسسة وحدات GPU/TPU كافية لتدريب نماذج الذكاء الاصطناعي المعقدة؟'},
+      {en:'Does the org adopt a Multi-Cloud strategy?',ar:'هل تعتمد المؤسسة استراتيجية متعددة السحب لتجنب الاعتماد على جهة واحدة؟'},
+      {en:'Is there an Auto-Scaling system for computing resources?',ar:'هل يوجد نظام توسع تلقائي لموارد الحوسبة بحسب الطلب؟'},
+      {en:'Is cloud computing cost regularly optimised (FinOps)?',ar:'هل يتم تحسين تكاليف الحوسبة السحابية بشكل منتظم باستخدام ممارسات FinOps؟'},
+      {en:'Are there separate environments for AI Dev, Test, and Production?',ar:'هل توجد بيئات منفصلة للتطوير والاختبار والإنتاج لنماذج الذكاء الاصطناعي؟'},
+      {en:'Does the org deploy AI models using containerisation?',ar:'هل تمتلك المؤسسة القدرة على نشر نماذج الذكاء الاصطناعي بشكل مجهري؟'},
+    ]},
+    {name:{en:'Cybersecurity & Data Protection',ar:'الأمن السيبراني وحماية البيانات'},qs:[
+      {en:'Does the org have a cybersecurity policy covering AI specifically?',ar:'هل تمتلك المؤسسة سياسة أمن سيبراني شاملة تغطي تطبيقات الذكاء الاصطناعي؟'},
+      {en:'Are Penetration Tests conducted on AI applications regularly?',ar:'هل تُطبَّق اختبارات اختراق على تطبيقات الذكاء الاصطناعي بانتظام؟'},
+      {en:'Are there safeguards against Data Poisoning attacks?',ar:'هل توجد ضمانات ضد هجمات تسمم البيانات في عملية التدريب؟'},
+      {en:'Does the org have an Anomaly Detection system for AI usage?',ar:'هل تمتلك المؤسسة نظام لكشف الشذوذ في استخدام نماذج الذكاء الاصطناعي؟'},
+      {en:'Do data protection practices comply with regulations?',ar:'هل تتوافق ممارسات حماية البيانات مع الأنظمة المحلية والدولية؟'},
+      {en:'Is there an encryption system for data in transit and at rest?',ar:'هل يوجد نظام تشفير للبيانات أثناء النقل وفي حالة السكون؟'},
+      {en:'Is there an IAM system for AI resources?',ar:'هل يوجد نظام لإدارة الهوية والتحكم في الوصول لموارد الذكاء الاصطناعي؟'},
+      {en:'Does the org have a Disaster Recovery plan covering AI?',ar:'هل تمتلك المؤسسة خطة تعافٍ من الكوارث تشمل أنظمة الذكاء الاصطناعي؟'},
+    ]},
+    {name:{en:'Integration & Interoperability',ar:'التكامل التقني والتشغيل البيني'},qs:[
+      {en:'Does the org have a unified API layer for AI model integration?',ar:'هل تمتلك المؤسسة طبقة APIs موحدة تتيح تكامل نماذج الذكاء الاصطناعي؟'},
+      {en:'Can org systems exchange data seamlessly to support AI?',ar:'هل يمكن لأنظمة المؤسسة المختلفة تبادل البيانات بسلاسة لدعم تطبيقات الذكاء الاصطناعي؟'},
+      {en:'Does the org have documented technical architecture showing AI?',ar:'هل تمتلك المؤسسة بنية معمارية تقنية موثقة تبين تكامل الذكاء الاصطناعي؟'},
+      {en:'Can AI models integrate with Legacy Systems?',ar:'هل يمكن دمج نماذج الذكاء الاصطناعي مع الأنظمة القديمة دون تعقيدات كبيرة؟'},
+      {en:'Does the org have a shared Feature Store?',ar:'هل تمتلك المؤسسة مستودع مميزات مشتركة لإعادة استخدامها عبر النماذج؟'},
+      {en:'Does the org use a Model Registry to manage model versions?',ar:'هل تستخدم المؤسسة سجل نماذج لإدارة نسخ النماذج ومراحل حياتها؟'},
+    ]},
+    {name:{en:'Tools & Platforms',ar:'الأدوات والمنصات'},qs:[
+      {en:'Does the org have a unified AI model development platform?',ar:'هل تمتلك المؤسسة منصة موحدة لتطوير نماذج الذكاء الاصطناعي؟'},
+      {en:'Does the org provide appropriate tools to AI teams?',ar:'هل توفر المؤسسة بيئات تطوير متكاملة وأدوات مناسبة لفرق الذكاء الاصطناعي؟'},
+      {en:'Does the org have a BI platform integrated with AI outputs?',ar:'هل تمتلك المؤسسة منصة BI متكاملة مع مخرجات نماذج الذكاء الاصطناعي؟'},
+      {en:'Are there Experiment Tracking tools?',ar:'هل توجد أدوات لإدارة تجارب النماذج وتحديد الأفضل؟'},
+      {en:'Does the org leverage Pre-trained Models and Transfer Learning?',ar:'هل تستفيد المؤسسة من النماذج المدربة مسبقاً وتقنية Transfer Learning؟'},
+      {en:'Are there tools for automated data quality validation?',ar:'هل تمتلك المؤسسة أدوات للتحقق الآلي من جودة البيانات قبل التدريب؟'},
+    ]},
+  ]},
+];
+
+const T=(o,l)=>o?.[l]||o?.en||'';
+const hash=s=>{let h=0;for(const c of s){h=(h<<5)-h+c.charCodeAt(0);h|=0;}return h.toString(36);};
+const SCALE={en:['','Not Present','Planning','Implementing','Mature','Leading'],ar:['','غير موجود','تخطيط','تطبيق','ناضج','متميز']};
+const LEVELS={found:{en:'Foundational',ar:'تأسيسي',color:'#DC2626',bg:'#FEF2F2',range:'1.0 – 2.5'},oper:{en:'Operational',ar:'تشغيلي',color:'#D97706',bg:'#FFFBEB',range:'2.5 – 3.5'},trans:{en:'Transformational',ar:'تحولي',color:'#059669',bg:'#ECFDF5',range:'3.5 – 5.0'}};
+const getLevel=s=>s>=3.5?'trans':s>=2.5?'oper':'found';
+
+const LS={
+  get(k){try{return JSON.parse(localStorage.getItem(k));}catch{return null;}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch{}}
+};
+
+function calcScores(ans){
+  const ds={};
+  for(const d of DIMS){const ss=[];for(let si=0;si<d.subs.length;si++){const vals=d.subs[si].qs.map((_,qi)=>ans?.[d.key]?.[si]?.[qi]).filter(v=>v>0);if(vals.length)ss.push(vals.reduce((a,b)=>a+b,0)/vals.length);}ds[d.key]=ss.length?ss.reduce((a,b)=>a+b,0)/ss.length:0;}
+  return{dimScores:ds,weighted:DIMS.reduce((a,d)=>a+ds[d.key]*d.weight,0)};
+}
+function answeredCount(ans){let t=0,a=0;for(const d of DIMS)for(let si=0;si<d.subs.length;si++)for(let qi=0;qi<d.subs[si].qs.length;qi++){t++;if((ans?.[d.key]?.[si]?.[qi]||0)>0)a++;}return{total:t,answered:a,pct:t?Math.round(a/t*100):0};}
+
+function App(){
+  const[screen,setScreen]=useState('landing');
+  const[org,setOrg]=useState(null);
+  const[lang,setLang]=useState('en');
+  const[answers,setAnswers]=useState({});
+  const[activeDim,setActiveDim]=useState(0);
+  const[activeSub,setActiveSub]=useState(0);
+  const[loginErr,setLoginErr]=useState('');
+  const[regErr,setRegErr]=useState('');
+  const[aiRec,setAiRec]=useState('');
+  const[aiLoading,setAiLoading]=useState(false);
+  const[saved,setSaved]=useState(false);
+  const isRtl=lang==='ar';
+
+  useEffect(()=>{
+    const sess=LS.get('session');
+    if(sess?.orgId){const orgs=LS.get('orgs')||[];const o=orgs.find(x=>x.id===sess.orgId);if(o){setOrg(o);setLang(o.lang||'en');setAnswers(LS.get('ans_'+o.id)||{});setScreen('dashboard');}}
+  },[]);
+
+  const t=(en,ar)=>lang==='ar'?ar:en;
+
+  const login=async(u,p)=>{
+    const orgs=LS.get('orgs')||[];
+    const o=orgs.find(x=>x.username===u&&x.passhash===hash(p));
+    if(!o){setLoginErr(t('Invalid username or password','اسم المستخدم أو كلمة المرور غير صحيحة'));return;}
+    setOrg(o);setLang(o.lang||'en');setAnswers(LS.get('ans_'+o.id)||{});LS.set('session',{orgId:o.id});setLoginErr('');setScreen('dashboard');
+  };
+
+  const register=(orgName,u,p,sl)=>{
+    if(!orgName||!u||!p){setRegErr(t('All fields required','جميع الحقول مطلوبة'));return;}
+    const orgs=LS.get('orgs')||[];
+    if(orgs.find(x=>x.username===u)){setRegErr(t('Username already exists','اسم المستخدم موجود مسبقاً'));return;}
+    const no={id:Date.now().toString(),orgName,username:u,passhash:hash(p),lang:sl,createdAt:new Date().toISOString()};
+    LS.set('orgs',[...orgs,no]);LS.set('session',{orgId:no.id});setOrg(no);setLang(sl);setAnswers({});setRegErr('');setScreen('dashboard');
+  };
+
+  const logout=()=>{LS.set('session',{});setOrg(null);setAnswers({});setAiRec('');setScreen('landing');};
+
+  const saveAnswer=useCallback((dk,si,qi,val)=>{
+    setAnswers(prev=>{const next={...prev,[dk]:{...(prev[dk]||{}),[si]:{...(prev[dk]?.[si]||{}),[qi]:val}}};LS.set('ans_'+org.id,next);return next;});
+    setSaved(true);setTimeout(()=>setSaved(false),1500);
+  },[org]);
+
+  const genRecs=async()=>{
+    if(aiLoading)return;setAiLoading(true);setAiRec('');
+    const{dimScores,weighted}=calcScores(answers);
+    const lv=getLevel(weighted);
+    const ranked=[...DIMS].map(d=>({
+      key:d.key,
+      name:T(d.name,lang),
+      nameEn:d.name.en,
+      score:dimScores[d.key]||0,
+      weight:d.weight,
+      subs:d.subs
+    })).sort((a,b)=>a.score-b.score);
+    const weakest=ranked[0];
+    const second=ranked[1];
+    const strongest=ranked[ranked.length-1];
+
+    const subScores = [];
+    for (const d of DIMS){
+      for (let si=0; si<d.subs.length; si++){
+        const vals=d.subs[si].qs.map((_,qi)=>answers?.[d.key]?.[si]?.[qi]).filter(v=>v>0);
+        const avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0;
+        subScores.push({dim:d, sub:d.subs[si], score:avg, answered:vals.length, total:d.subs[si].qs.length});
+      }
+    }
+    subScores.sort((a,b)=>a.score-b.score);
+    const topGaps=subScores.filter(x=>x.answered>0).slice(0,3);
+    const overallText = lv==='found'
+      ? t('The organisation is in a foundational stage. AI activity appears fragmented, with early efforts present but not yet consistently translated into enterprise-wide operating practices. The immediate priority is to establish governance, prioritise use cases, and create disciplined execution mechanisms.','المؤسسة في مرحلة تأسيسية من النضج. تظهر جهود أولية في الذكاء الاصطناعي، لكنها لم تتحول بعد إلى ممارسات تشغيلية مؤسسية متسقة. الأولوية الفورية هي بناء الحوكمة، وترتيب حالات الاستخدام، وإنشاء آليات تنفيذ منضبطة.')
+      : lv==='oper'
+      ? t('The organisation has moved into an operational stage. There are visible capabilities and partial adoption, but the next step is to scale in a controlled way, close cross-functional gaps, and strengthen value realisation.','المؤسسة انتقلت إلى مرحلة تشغيلية، حيث توجد قدرات واضحة ومستوى تبنٍ جزئي، لكن الخطوة التالية هي التوسع المنضبط، وسد الفجوات بين الإدارات، وتعزيز تحقيق القيمة.')
+      : t('The organisation demonstrates a transformational level of maturity. The focus now should be on scaling strategic advantage, institutionalising responsible AI, and turning strong capabilities into measurable competitive or public-sector impact.','المؤسسة تُظهر مستوى تحولياً متقدماً في النضج. ويجب أن يتركز الجهد الآن على توسيع الميزة الاستراتيجية، وترسيخ الذكاء الاصطناعي المسؤول، وتحويل القدرات القوية إلى أثر قابل للقياس وتنافسي أو حكومي.');
+
+    const urgent = [
+      t(`Establish a 90-day executive action plan focused on ${weakest.name} and ${second.name}, with clear owners, milestones, and reporting cadence.`,`إطلاق خطة تنفيذية لمدة 90 يوماً تركّز على ${weakest.name} و${second.name} مع تحديد ملاك التنفيذ، والمعالم الزمنية، وآلية متابعة دورية.`),
+      t(`Prioritise 3 high-value AI use cases linked to business KPIs, starting with domains that can benefit from the current strength in ${strongest.name}.`,`ترتيب 3 حالات استخدام عالية القيمة مرتبطة بمؤشرات الأداء الرئيسية، مع البدء بالمجالات التي يمكن أن تستفيد من القوة الحالية في ${strongest.name}.`),
+      t('Introduce a governance-and-adoption dashboard tracking maturity scores, delivery status, user adoption, ROI, data readiness, and risk indicators.','اعتماد لوحة حوكمة وتبنٍ تتابع درجات النضج، وحالة التنفيذ، وتبنّي المستخدمين، والعائد على الاستثمار، وجاهزية البيانات، ومؤشرات المخاطر.')
+    ];
+
+    const kpis = [
+      t('Percentage of prioritised AI initiatives delivered on time and within budget.','نسبة مبادرات الذكاء الاصطناعي ذات الأولوية التي تم تنفيذها ضمن الوقت والميزانية.'),
+      t('User adoption rate for AI-enabled solutions across target departments.','معدل تبني المستخدمين للحلول المدعومة بالذكاء الاصطناعي عبر الإدارات المستهدفة.'),
+      t('Number of governed production AI use cases with approved controls and monitoring.','عدد حالات الاستخدام الإنتاجية الخاضعة للحوكمة مع ضوابط ومراقبة معتمدة.'),
+      t('Measured business impact such as cycle-time reduction, service quality, risk reduction, or cost savings.','الأثر التشغيلي المقاس مثل تقليص زمن الدورة، وتحسين جودة الخدمة، وخفض المخاطر، أو التوفير المالي.')
+    ];
+
+    const gapLines = topGaps.length
+      ? topGaps.map((g,i)=>`${i+1}. ${T(g.sub.name,lang)} (${T(g.dim.name,lang)}): ${g.score.toFixed(2)}/5`).join('
+')
+      : t('No detailed sub-domain gaps are available yet because too few questions have been answered.','لا توجد بعد فجوات تفصيلية كافية على مستوى المحاور الفرعية لأن عدد الإجابات لا يزال محدوداً.');
+
+    const report = lang==='ar'
+      ? `تشخيص الوضع الراهن
+
+${overallText}
+
+الدرجة الإجمالية الحالية: ${weighted.toFixed(2)} من 5.00. أقوى بُعد حالياً هو ${strongest.name} بنتيجة ${strongest.score.toFixed(2)}، بينما يتطلب كل من ${weakest.name} (${weakest.score.toFixed(2)}) و${second.name} (${second.score.toFixed(2)}) اهتماماً أكبر خلال المرحلة القادمة.
+
+أبرز الفجوات الحالية
+${gapLines}
+
+الاستراتيجية الموصى بها
+
+يوصى باعتماد خارطة طريق من ثلاث طبقات: أولاً، تثبيت الأساس المؤسسي عبر الحوكمة والسياسات وآلية اتخاذ القرار. ثانياً، تفعيل حالات استخدام ذات أثر سريع ومرتبط بمؤشرات أداء واضحة لإثبات القيمة. ثالثاً، بناء آلية توسع تدريجي تشمل البيانات، البنية التقنية، والكوادر لضمان استدامة النتائج. يجب أن تُدار المبادرات كمحفظة واحدة على مستوى المؤسسة، لا كمشاريع متفرقة داخل الإدارات.
+
+الممكنات الرئيسية المطلوبة
+
+1) قيادة تنفيذية واضحة ترعى الملف وتفصل الأدوار بين الحوكمة والتنفيذ.
+2) نموذج أولويات موحد لاختيار حالات الاستخدام حسب الأثر والجاهزية والمخاطر.
+3) بيئة بيانات أكثر انضباطاً من حيث الجودة، الوصول، والتكامل.
+4) برنامج رفع مهارات ووعي يستهدف القيادة والمستخدمين وفرق التنفيذ.
+5) آليات متابعة شهرية تربط بين النضج والتنفيذ والقيمة المتحققة.
+
+أولويات المبادرات الثلاث العاجلة
+
+${urgent.map((u,i)=>`${i+1}) ${u}`).join('
+')}
+
+مؤشرات النجاح
+
+${kpis.map((k,i)=>`${i+1}) ${k}`).join('
+')}
+
+الخلاصة
+
+التحسن القادم لا يعتمد فقط على شراء أدوات جديدة، بل على تحويل الذكاء الاصطناعي إلى نموذج عمل مؤسسي منظم. إذا ركزت المؤسسة خلال الربع القادم على معالجة أبعاد ${weakest.name} و${second.name} مع الاستفادة من قوة ${strongest.name}، فسيكون بالإمكان رفع الجاهزية المؤسسية بشكل واضح وتسريع العائد العملي من مبادرات الذكاء الاصطناعي.`
+      : `Current State Diagnosis
+
+${overallText}
+
+The current overall score is ${weighted.toFixed(2)} out of 5.00. The strongest dimension is ${strongest.nameEn} at ${strongest.score.toFixed(2)}, while ${weakest.nameEn} (${weakest.score.toFixed(2)}) and ${second.nameEn} (${second.score.toFixed(2)}) require the most immediate attention.
+
+Top Current Gaps
+${gapLines}
+
+Recommended Strategy
+
+Adopt a three-layer roadmap. First, strengthen the enterprise foundation through governance, policy, and decision-rights clarity. Second, prioritise a focused set of high-impact AI use cases tied to measurable business KPIs to demonstrate value quickly. Third, scale through disciplined enablement across data, infrastructure, talent, and operating model design. AI should be managed as an enterprise portfolio rather than as isolated departmental experiments.
+
+Key Enablers Required
+
+1) Clear executive sponsorship with visible ownership and escalation routes.
+2) A single prioritisation model for use cases based on impact, readiness, feasibility, and risk.
+3) Stronger data quality, access, and interoperability foundations.
+4) A structured capability-building programme for leaders, practitioners, and end users.
+5) Monthly governance reviews linking maturity, execution progress, and value realisation.
+
+Top 3 Urgent Initiatives
+
+${urgent.map((u,i)=>`${i+1}) ${u}`).join('
+')}
+
+Success KPIs
+
+${kpis.map((k,i)=>`${i+1}) ${k}`).join('
+')}
+
+Conclusion
+
+The next maturity leap will not come from tools alone. It will come from converting AI into a disciplined enterprise operating capability. By addressing ${weakest.nameEn} and ${second.nameEn} over the next quarter while leveraging existing strength in ${strongest.nameEn}, the organisation can materially improve readiness and accelerate practical value from AI.`;
+
+    await new Promise(r=>setTimeout(r, 600));
+    setAiRec(report);
+    setAiLoading(false);
+  };
+
+  const navy='#0D1B4E',gold='#F59E0B',teal='#0891B2';
+  const card={background:'#fff',border:'1px solid #E2E8F0',borderRadius:'12px',padding:'1.25rem'};
+  const btn=(bg,fg='#fff',sm=false)=>({background:bg,color:fg,border:'none',borderRadius:'8px',padding:sm?'6px 14px':'10px 22px',fontWeight:600,fontSize:sm?'13px':'14px',cursor:'pointer',letterSpacing:'0.01em'});
+  const inp={width:'100%',boxSizing:'border-box',padding:'10px 12px',borderRadius:'8px',border:'1px solid #CBD5E1',fontSize:'14px',background:'#fff',color:'#0F172A'};
+  const{total,answered,pct}=answeredCount(answers);
+  const{dimScores,weighted}=calcScores(answers);
+  const level=getLevel(weighted);
+
+  if(screen==='landing')return(
+    <div dir={isRtl?'rtl':'ltr'} style={{fontFamily:'system-ui,sans-serif',minHeight:'100vh',background:'#F8FAFC'}}>
+      <div style={{background:navy,padding:'64px 24px',textAlign:'center',color:'#fff'}}>
+        <div style={{fontSize:'48px',marginBottom:'16px'}}>🧠</div>
+        <h1 style={{fontSize:'clamp(22px,4vw,38px)',fontWeight:800,margin:'0 0 14px',color:'#fff',letterSpacing:'-0.02em'}}>{t('AI Maturity Assessment Platform','منصة تقييم النضج المؤسسي للذكاء الاصطناعي')}</h1>
+        <p style={{fontSize:'16px',color:'#94A3B8',maxWidth:'500px',margin:'0 auto 36px',lineHeight:1.7}}>{t('Assess your organisation across 146 criteria · 4 dimensions · 19 sub-domains · Get AI-powered personalised recommendations','قيّم مؤسستك عبر 146 معياراً · 4 أبعاد · 19 محوراً · احصل على توصيات مخصصة بالذكاء الاصطناعي')}</p>
+        <div style={{display:'flex',gap:'14px',justifyContent:'center',flexWrap:'wrap'}}>
+          <button style={{...btn(gold,'#0D1B4E'),fontSize:'16px',padding:'14px 36px',borderRadius:'10px'}} onClick={()=>setScreen('login')}>{t('Sign In','تسجيل الدخول')}</button>
+          <button style={{background:'transparent',color:'#fff',border:'2px solid rgba(255,255,255,0.25)',borderRadius:'10px',padding:'14px 36px',fontSize:'16px',fontWeight:600,cursor:'pointer'}} onClick={()=>setScreen('register')}>{t('Register Organisation','تسجيل مؤسسة جديدة')}</button>
+        </div>
+        <button style={{background:'none',border:'none',color:'#64748B',cursor:'pointer',fontSize:'13px',marginTop:'20px',display:'block',margin:'20px auto 0'}} onClick={()=>setLang(l=>l==='en'?'ar':'en')}>{lang==='en'?'عربي | Arabic':'English | الإنجليزية'}</button>
+      </div>
+      <div style={{padding:'48px 24px',maxWidth:'900px',margin:'0 auto'}}>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(200px,1fr))',gap:'16px',marginBottom:'32px'}}>
+          {DIMS.map(d=><div key={d.key} style={{...card,borderTop:`4px solid ${d.color}`,textAlign:'center',padding:'20px'}}><div style={{fontSize:'32px',marginBottom:'10px'}}>{d.icon}</div><div style={{fontWeight:700,color:d.color,fontSize:'15px'}}>{T(d.name,lang)}</div><div style={{fontSize:'12px',color:'#64748B',marginTop:'6px'}}>{d.subs.reduce((a,s)=>a+s.qs.length,0)} {t('criteria','معياراً')} · {Math.round(d.weight*100)}%</div></div>)}
+        </div>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:'14px'}}>
+          {[{icon:'🔴',label:t('Foundational','تأسيسي'),desc:t('Building basics','بناء الأسس'),range:'1.0–2.5',color:LEVELS.found.color,bg:LEVELS.found.bg},{icon:'🟡',label:t('Operational','تشغيلي'),desc:t('Scaling solutions','توسعة الحلول'),range:'2.5–3.5',color:LEVELS.oper.color,bg:LEVELS.oper.bg},{icon:'🟢',label:t('Transformational','تحولي'),desc:t('Sector leadership','ريادة القطاع'),range:'3.5–5.0',color:LEVELS.trans.color,bg:LEVELS.trans.bg}].map(l=><div key={l.label} style={{background:l.bg,border:`2px solid ${l.color}`,borderRadius:'12px',padding:'18px',textAlign:'center'}}><div style={{fontSize:'28px'}}>{l.icon}</div><div style={{fontWeight:700,color:l.color,fontSize:'15px',margin:'6px 0 2px'}}>{l.label}</div><div style={{fontSize:'11px',color:l.color,opacity:0.8}}>{l.desc}</div><div style={{fontSize:'12px',color:l.color,marginTop:'4px',fontWeight:600}}>{l.range}</div></div>)}
+        </div>
+      </div>
+    </div>
+  );
+
+  if(screen==='login'){
+    const[u,setU]=useState('');const[p,setP]=useState('');
+    return(<div dir={isRtl?'rtl':'ltr'} style={{fontFamily:'system-ui,sans-serif',minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',padding:'24px',background:'#F8FAFC'}}>
+      <div style={{...card,width:'100%',maxWidth:'400px',padding:'32px'}}>
+        <div style={{textAlign:'center',marginBottom:'28px'}}><div style={{fontSize:'40px'}}>🔐</div><h2 style={{fontSize:'22px',fontWeight:700,margin:'10px 0 4px'}}>{t('Sign In','تسجيل الدخول')}</h2><p style={{fontSize:'14px',color:'#64748B',margin:0}}>{t("Access your organisation's assessment","الدخول لتقييم مؤسستك")}</p></div>
+        <div style={{display:'flex',flexDirection:'column',gap:'14px'}}>
+          <div><label style={{fontSize:'13px',color:'#475569',display:'block',marginBottom:'5px',fontWeight:500}}>{t('Username','اسم المستخدم')}</label><input style={inp} value={u} onChange={e=>setU(e.target.value)} placeholder={t('Enter username','أدخل اسم المستخدم')}/></div>
+          <div><label style={{fontSize:'13px',color:'#475569',display:'block',marginBottom:'5px',fontWeight:500}}>{t('Password','كلمة المرور')}</label><input style={inp} type="password" value={p} onChange={e=>setP(e.target.value)} onKeyDown={e=>e.key==='Enter'&&login(u,p)} placeholder={t('Enter password','أدخل كلمة المرور')}/></div>
+          {loginErr&&<div style={{fontSize:'13px',color:'#DC2626',background:'#FEF2F2',padding:'10px 14px',borderRadius:'8px',border:'1px solid #FECACA'}}>{loginErr}</div>}
+          <button style={{...btn(navy),width:'100%',padding:'12px',fontSize:'15px',borderRadius:'10px',marginTop:'4px'}} onClick={()=>login(u,p)}>{t('Sign In','دخول')}</button>
+          <div style={{textAlign:'center',paddingTop:'8px',borderTop:'1px solid #F1F5F9'}}>
+            <button style={{background:'none',border:'none',color:teal,cursor:'pointer',fontSize:'14px',fontWeight:500}} onClick={()=>setScreen('register')}>{t('New organisation? Register →','مؤسسة جديدة؟ سجّل الآن →')}</button>
+          </div>
+          <div style={{textAlign:'center'}}><button style={{background:'none',border:'none',color:'#94A3B8',cursor:'pointer',fontSize:'13px'}} onClick={()=>setScreen('landing')}>← {t('Back to Home','الرئيسية')}</button></div>
+        </div>
+      </div>
+    </div>);
+  }
+
+  if(screen==='register'){
+    const[on,setOn]=useState('');const[u,setU]=useState('');const[p,setP]=useState('');const[sl,setSl]=useState('en');
+    return(<div dir={isRtl?'rtl':'ltr'} style={{fontFamily:'system-ui,sans-serif',minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',padding:'24px',background:'#F8FAFC'}}>
+      <div style={{...card,width:'100%',maxWidth:'420px',padding:'32px'}}>
+        <div style={{textAlign:'center',marginBottom:'28px'}}><div style={{fontSize:'40px'}}>🏛</div><h2 style={{fontSize:'22px',fontWeight:700,margin:'10px 0 4px'}}>{t('Register Organisation','تسجيل مؤسسة جديدة')}</h2><p style={{fontSize:'14px',color:'#64748B',margin:0}}>{t('Create your dedicated assessment account','إنشاء حساب خاص بمؤسستك')}</p></div>
+        <div style={{display:'flex',flexDirection:'column',gap:'14px'}}>
+          {[{l:t('Organisation Name','اسم المؤسسة'),v:on,s:setOn,ph:t('e.g. Ministry of Finance','مثال: وزارة المالية')},{l:t('Admin Username','اسم المستخدم'),v:u,s:setU,ph:t('Choose a username','اختر اسم مستخدم')},{l:t('Password','كلمة المرور'),v:p,s:setP,ph:t('Choose a strong password','اختر كلمة مرور قوية'),tp:'password'}].map(f=><div key={f.l}><label style={{fontSize:'13px',color:'#475569',display:'block',marginBottom:'5px',fontWeight:500}}>{f.l}</label><input style={inp} type={f.tp||'text'} value={f.v} onChange={e=>f.s(e.target.value)} placeholder={f.ph}/></div>)}
+          <div><label style={{fontSize:'13px',color:'#475569',display:'block',marginBottom:'5px',fontWeight:500}}>{t('Preferred Language','اللغة المفضلة')}</label><select style={inp} value={sl} onChange={e=>setSl(e.target.value)}><option value="en">English</option><option value="ar">العربية</option></select></div>
+          {regErr&&<div style={{fontSize:'13px',color:'#DC2626',background:'#FEF2F2',padding:'10px 14px',borderRadius:'8px',border:'1px solid #FECACA'}}>{regErr}</div>}
+          <button style={{...btn(navy),width:'100%',padding:'12px',fontSize:'15px',borderRadius:'10px',marginTop:'4px'}} onClick={()=>register(on,u,p,sl)}>{t('Create Account','إنشاء الحساب')}</button>
+          <div style={{textAlign:'center',paddingTop:'8px',borderTop:'1px solid #F1F5F9'}}><button style={{background:'none',border:'none',color:teal,cursor:'pointer',fontSize:'14px',fontWeight:500}} onClick={()=>setScreen('login')}>{t('Already registered? Sign In →','لديك حساب؟ سجّل الدخول →')}</button></div>
+        </div>
+      </div>
+    </div>);
+  }
+
+  const Nav=()=>(<div style={{background:navy,padding:'12px 20px',display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:'8px',position:'sticky',top:0,zIndex:100}}>
+    <div style={{display:'flex',alignItems:'center',gap:'12px'}}><span style={{fontSize:'22px'}}>🧠</span><div><div style={{color:gold,fontWeight:700,fontSize:'14px'}}>{org?.orgName}</div><div style={{color:'#64748B',fontSize:'11px'}}>{t('AI Maturity Assessment','تقييم النضج المؤسسي للذكاء الاصطناعي')}</div></div></div>
+    <div style={{display:'flex',alignItems:'center',gap:'6px',flexWrap:'wrap'}}>
+      {['dashboard','assessment','results','report'].map(s=><button key={s} style={{background:screen===s?gold:'transparent',color:screen===s?'#0D1B4E':'#94A3B8',border:'none',borderRadius:'6px',padding:'6px 14px',fontWeight:600,fontSize:'12px',cursor:'pointer',transition:'all .15s'}} onClick={()=>{setScreen(s);if(s==='report'&&!aiRec)genRecs();}}>{s==='dashboard'?t('Dashboard','لوحة التحكم'):s==='assessment'?t('Assessment','التقييم'):s==='results'?t('Results','النتائج'):t('AI Report','تقرير AI')}</button>)}
+      <button style={{background:'none',border:'1px solid #334155',color:'#94A3B8',borderRadius:'6px',padding:'5px 10px',fontSize:'11px',cursor:'pointer'}} onClick={()=>setLang(l=>l==='en'?'ar':'en')}>{lang==='en'?'عربي':'EN'}</button>
+      <button style={{background:'none',border:'none',color:'#EF4444',fontSize:'12px',cursor:'pointer',fontWeight:600}} onClick={logout}>{t('Sign Out','خروج')}</button>
+    </div>
+  </div>);
+
+  if(screen==='dashboard')return(
+    <div dir={isRtl?'rtl':'ltr'} style={{fontFamily:'system-ui,sans-serif',minHeight:'100vh',background:'#F8FAFC'}}>
+      <Nav/>
+      <div style={{maxWidth:'880px',margin:'0 auto',padding:'24px 16px'}}>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))',gap:'12px',marginBottom:'20px'}}>
+          {[{l:t('Questions Answered','أسئلة مُجيب عنها'),v:`${answered} / ${total}`,s:`${pct}% ${t('complete','مكتمل')}`,c:teal},{l:t('Overall Score','الدرجة الإجمالية'),v:weighted?weighted.toFixed(2):'—',s:'/5.00',c:weighted?LEVELS[level].color:'#94A3B8'},{l:t('Maturity Level','مستوى النضج'),v:weighted?T(LEVELS[level],lang):'—',s:weighted?LEVELS[level].range:'',c:weighted?LEVELS[level].color:'#94A3B8'}].map(m=><div key={m.l} style={{background:'#fff',border:'1px solid #E2E8F0',borderRadius:'10px',padding:'16px'}}><div style={{fontSize:'12px',color:'#64748B',marginBottom:'6px',fontWeight:500}}>{m.l}</div><div style={{fontSize:'24px',fontWeight:700,color:m.c}}>{m.v}<span style={{fontSize:'13px',color:'#94A3B8',fontWeight:400}}> {m.s}</span></div></div>)}
+        </div>
+        <div style={{...card,marginBottom:'18px'}}>
+          <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'12px'}}><h3 style={{margin:0,fontSize:'15px',fontWeight:600}}>{t('Assessment Progress','تقدم التقييم')}</h3><span style={{fontSize:'13px',color:'#64748B',fontWeight:600}}>{pct}%</span></div>
+          <div style={{background:'#F1F5F9',borderRadius:'99px',height:'10px',overflow:'hidden'}}><div style={{height:'100%',width:`${pct}%`,background:`linear-gradient(90deg,${teal},#06B6D4)`,borderRadius:'99px',transition:'width .5s'}}/></div>
+        </div>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(200px,1fr))',gap:'14px',marginBottom:'24px'}}>
+          {DIMS.map(d=>{const sc=dimScores[d.key]||0;const lv=sc>0?getLevel(sc):null;const dt=d.subs.reduce((a,s)=>a+s.qs.length,0);const da=d.subs.reduce((a,s,si)=>a+s.qs.filter((_,qi)=>(answers[d.key]?.[si]?.[qi]||0)>0).length,0);return(<div key={d.key} style={{...card,borderTop:`4px solid ${d.color}`,cursor:'pointer',transition:'transform .15s,box-shadow .15s'}} onMouseEnter={e=>{e.currentTarget.style.transform='translateY(-2px)';e.currentTarget.style.boxShadow='0 4px 12px rgba(0,0,0,0.08)';}} onMouseLeave={e=>{e.currentTarget.style.transform='none';e.currentTarget.style.boxShadow='none';}} onClick={()=>{setActiveDim(DIMS.indexOf(d));setActiveSub(0);setScreen('assessment');}}>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start'}}><div><div style={{fontSize:'24px'}}>{d.icon}</div><div style={{fontWeight:700,fontSize:'14px',marginTop:'6px'}}>{T(d.name,lang)}</div></div>{sc>0&&<div style={{fontSize:'20px',fontWeight:800,color:lv?LEVELS[lv].color:d.color}}>{sc.toFixed(1)}</div>}</div>
+            <div style={{marginTop:'14px'}}><div style={{background:'#F1F5F9',borderRadius:'99px',height:'6px',overflow:'hidden'}}><div style={{height:'100%',width:`${dt?Math.round(da/dt*100):0}%`,background:d.color,borderRadius:'99px'}}/></div><div style={{fontSize:'11px',color:'#64748B',marginTop:'5px'}}>{da}/{dt} {t('answered','مُجيب عنه')} · {t('click to assess','انقر للتقييم')}</div></div>
+          </div>);})}
+        </div>
+        <div style={{display:'flex',gap:'12px',flexWrap:'wrap'}}>
+          <button style={{...btn(navy),borderRadius:'10px'}} onClick={()=>setScreen('assessment')}>{t('Start / Continue Assessment →','ابدأ / واصل التقييم →')}</button>
+          {pct>=20&&<button style={{...btn(teal),borderRadius:'10px'}} onClick={()=>setScreen('results')}>{t('View Results →','عرض النتائج →')}</button>}
+        </div>
+      </div>
+    </div>
+  );
+
+  if(screen==='assessment'){
+    const dim=DIMS[activeDim];const sub=dim?.subs[activeSub];
+    return(<div dir={isRtl?'rtl':'ltr'} style={{fontFamily:'system-ui,sans-serif',minHeight:'100vh',background:'#F8FAFC'}}><Nav/>
+      <div style={{maxWidth:'960px',margin:'0 auto',padding:'16px'}}>
+        {saved&&<div style={{background:'#ECFDF5',color:'#065F46',padding:'10px 16px',borderRadius:'8px',marginBottom:'12px',fontSize:'13px',textAlign:'center',fontWeight:600,border:'1px solid #A7F3D0'}}>✓ {t('Answer saved automatically','تم حفظ الإجابة تلقائياً')}</div>}
+        <div style={{display:'flex',gap:'8px',marginBottom:'16px',overflowX:'auto',paddingBottom:'4px'}}>
+          {DIMS.map((d,i)=><button key={d.key} style={{background:activeDim===i?d.color:'#fff',color:activeDim===i?'#fff':'#475569',border:`1.5px solid ${activeDim===i?d.color:'#E2E8F0'}`,borderRadius:'20px',padding:'7px 18px',fontWeight:600,fontSize:'13px',cursor:'pointer',whiteSpace:'nowrap',transition:'all .15s'}} onClick={()=>{setActiveDim(i);setActiveSub(0);}}>{d.icon} {T(d.name,lang)}</button>)}
+        </div>
+        <div style={{display:'flex',gap:'14px'}}>
+          <div style={{width:'210px',flexShrink:0,display:'flex',flexDirection:'column',gap:'4px'}}>
+            {dim.subs.map((s,i)=><button key={i} style={{background:activeSub===i?'#F1F5F9':'transparent',color:activeSub===i?'#0F172A':'#64748B',border:`1px solid ${activeSub===i?'#CBD5E1':'transparent'}`,borderRadius:'8px',padding:'9px 12px',textAlign:isRtl?'right':'left',cursor:'pointer',fontSize:'12px',fontWeight:activeSub===i?600:400,lineHeight:1.4}} onClick={()=>setActiveSub(i)}>{T(s.name,lang)}</button>)}
+          </div>
+          <div style={{flex:1}}>
+            <div style={{...card}}>
+              <h3 style={{margin:'0 0 4px',fontSize:'15px',fontWeight:700,color:dim.color}}>{T(sub.name,lang)}</h3>
+              <p style={{margin:'0 0 18px',fontSize:'12px',color:'#64748B'}}>{t('Rate each criterion: 1 = Not Present → 5 = Leading / Best-in-Class','قيّم كل معيار: 1 = غير موجود ← 5 = متميز وقائد')}</p>
+              <div style={{display:'flex',flexDirection:'column',gap:'16px'}}>
+                {sub.qs.map((q,qi)=>{const cur=answers[dim.key]?.[activeSub]?.[qi]||0;return(<div key={qi} style={{borderBottom:'1px solid #F1F5F9',paddingBottom:'16px'}}>
+                  <div style={{fontSize:'13px',fontWeight:500,marginBottom:'10px',lineHeight:1.6,color:'#1E293B'}}><span style={{color:'#94A3B8',marginInlineEnd:'6px',fontWeight:400}}>{qi+1}.</span>{T(q,lang)}</div>
+                  <div style={{display:'flex',gap:'6px',flexWrap:'wrap'}}>
+                    {[1,2,3,4,5].map(v=><button key={v} onClick={()=>saveAnswer(dim.key,activeSub,qi,v)} style={{padding:'7px 14px',borderRadius:'8px',fontWeight:600,fontSize:'12px',cursor:'pointer',background:cur===v?dim.color:'#F8FAFC',color:cur===v?'#fff':'#475569',border:`1.5px solid ${cur===v?dim.color:'#E2E8F0'}`,transition:'all .15s'}}>{v} – {SCALE[lang][v]}</button>)}
+                  </div>
+                </div>);})}
+              </div>
+              <div style={{display:'flex',justifyContent:'space-between',marginTop:'20px',flexWrap:'wrap',gap:'8px'}}>
+                <button style={{...btn('#F1F5F9','#475569',true),borderRadius:'8px'}} disabled={activeSub===0&&activeDim===0} onClick={()=>{if(activeSub>0)setActiveSub(s=>s-1);else if(activeDim>0){const ni=activeDim-1;setActiveDim(ni);setActiveSub(DIMS[ni].subs.length-1);}}}>← {t('Previous','السابق')}</button>
+                <button style={{...btn(dim.color,'#fff',true),borderRadius:'8px'}} onClick={()=>{if(activeSub<dim.subs.length-1)setActiveSub(s=>s+1);else if(activeDim<DIMS.length-1){setActiveDim(d=>d+1);setActiveSub(0);}else setScreen('results');}}>
+                  {activeSub<dim.subs.length-1?t('Next Section →','القسم التالي →'):activeDim<DIMS.length-1?t('Next Dimension →','البُعد التالي →'):t('View Results →','عرض النتائج →')}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>);
+  }
+
+  if(screen==='results')return(
+    <div dir={isRtl?'rtl':'ltr'} style={{fontFamily:'system-ui,sans-serif',minHeight:'100vh',background:'#F8FAFC'}}><Nav/>
+    <div style={{maxWidth:'880px',margin:'0 auto',padding:'24px 16px'}}>
+      <div style={{background:navy,borderRadius:'16px',marginBottom:'20px',textAlign:'center',padding:'36px'}}>
+        <div style={{fontSize:'13px',color:'#64748B',marginBottom:'10px',fontWeight:500}}>{org?.orgName} · {t('AI Maturity Assessment Results','نتائج تقييم النضج المؤسسي للذكاء الاصطناعي')}</div>
+        <div style={{fontSize:'52px',fontWeight:800,color:LEVELS[level].color,margin:'8px 0',letterSpacing:'-0.02em'}}>{weighted.toFixed(2)}<span style={{fontSize:'22px',color:'#475569',fontWeight:400}}> / 5</span></div>
+        <div style={{fontSize:'22px',fontWeight:700,color:'#fff',marginBottom:'6px'}}>{T(LEVELS[level],lang)}</div>
+        <div style={{fontSize:'13px',color:'#64748B'}}>{LEVELS[level].range}</div>
+      </div>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(200px,1fr))',gap:'14px',marginBottom:'20px'}}>
+        {DIMS.map(d=>{const sc=dimScores[d.key]||0;const lv=sc>0?getLevel(sc):null;return(<div key={d.key} style={{...card,borderTop:`4px solid ${d.color}`}}><div style={{display:'flex',justifyContent:'space-between',marginBottom:'10px'}}><div style={{fontWeight:700,fontSize:'14px'}}>{d.icon} {T(d.name,lang)}</div><div style={{fontSize:'20px',fontWeight:800,color:lv?LEVELS[lv].color:d.color}}>{sc?sc.toFixed(1):'—'}</div></div><div style={{background:'#F1F5F9',borderRadius:'99px',height:'7px',overflow:'hidden'}}><div style={{height:'100%',width:`${sc/5*100}%`,background:d.color,borderRadius:'99px'}}/></div><div style={{display:'flex',justifyContent:'space-between',marginTop:'7px',fontSize:'11px',color:'#64748B'}}><span style={{fontWeight:500,color:lv?LEVELS[lv].color:'#94A3B8'}}>{lv?T(LEVELS[lv],lang):t('No data','لا توجد بيانات')}</span><span style={{fontWeight:600}}>{sc?Math.round(sc/5*100):0}%</span></div></div>);})}
+      </div>
+      <div style={{...card,marginBottom:'20px'}}>
+        <h3 style={{margin:'0 0 16px',fontSize:'15px',fontWeight:700}}>{t('Sub-domain Heatmap — 19 Sub-Domains','خارطة حرارة المحاور الفرعية — 19 محوراً')}</h3>
+        <div style={{display:'flex',flexDirection:'column',gap:'4px'}}>
+          {DIMS.map(d=>d.subs.map((s,si)=>{const vals=s.qs.map((_,qi)=>answers[d.key]?.[si]?.[qi]).filter(v=>v>0);const avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0;const lv=avg>0?getLevel(avg):null;return(<div key={`${d.key}-${si}`} style={{display:'flex',alignItems:'center',gap:'10px',padding:'7px 10px',borderRadius:'7px',background:'#F8FAFC'}}>
+            <div style={{width:'10px',height:'10px',borderRadius:'50%',background:lv?LEVELS[lv].color:'#CBD5E1',flexShrink:0}}/>
+            <div style={{flex:1,fontSize:'12px',fontWeight:500}}>{T(s.name,lang)}</div>
+            <div style={{fontSize:'11px',color:'#94A3B8'}}>{T(d.name,lang)}</div>
+            <div style={{width:'80px',background:'#E2E8F0',borderRadius:'99px',height:'6px',overflow:'hidden'}}><div style={{height:'100%',width:`${avg/5*100}%`,background:lv?LEVELS[lv].color:'#CBD5E1',borderRadius:'99px'}}/></div>
+            <div style={{fontSize:'12px',fontWeight:700,color:lv?LEVELS[lv].color:'#94A3B8',minWidth:'30px',textAlign:'right'}}>{avg?avg.toFixed(1):'—'}</div>
+          </div>);}))}</div>
+      </div>
+      <div style={{display:'flex',gap:'12px',flexWrap:'wrap'}}>
+        <button style={{...btn(navy),borderRadius:'10px'}} onClick={()=>{setScreen('report');if(!aiRec)genRecs();}}>{t('Generate AI Recommendations Report →','توليد تقرير التوصيات بالذكاء الاصطناعي →')}</button>
+        <button style={{...btn('#F1F5F9','#475569'),borderRadius:'10px'}} onClick={()=>setScreen('assessment')}>{t('← Back to Assessment','← العودة للتقييم')}</button>
+      </div>
+    </div></div>
+  );
+
+  if(screen==='report')return(
+    <div dir={isRtl?'rtl':'ltr'} style={{fontFamily:'system-ui,sans-serif',minHeight:'100vh',background:'#F8FAFC'}}><Nav/>
+    <div style={{maxWidth:'880px',margin:'0 auto',padding:'24px 16px'}}>
+      <div style={{...card,marginBottom:'18px'}}>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:'12px'}}>
+          <div><h2 style={{margin:'0 0 4px',fontSize:'18px',fontWeight:700}}>{t('AI-Powered Recommendations Report','تقرير التوصيات بالذكاء الاصطناعي')}</h2><p style={{margin:0,fontSize:'13px',color:'#64748B'}}>{org?.orgName} · {t('Personalised strategy based on your assessment scores','استراتيجية مخصصة بناءً على درجات تقييمك')}</p></div>
+          <button style={{...btn(navy,undefined,true),borderRadius:'8px',padding:'9px 18px'}} onClick={genRecs} disabled={aiLoading}>{aiLoading?'⏳ '+t('Generating...','جارٍ التوليد...'):'🔄 '+t('Regenerate','إعادة التوليد')}</button>
+        </div>
+      </div>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(2,1fr)',gap:'12px',marginBottom:'18px'}}>
+        {DIMS.map(d=>{const sc=dimScores[d.key]||0;const lv=sc>0?getLevel(sc):null;return(<div key={d.key} style={{background:'#F8FAFC',border:'1px solid #E2E8F0',borderRadius:'10px',padding:'14px',display:'flex',alignItems:'center',gap:'12px'}}><div style={{fontSize:'26px'}}>{d.icon}</div><div style={{flex:1}}><div style={{fontSize:'12px',color:'#64748B',fontWeight:500}}>{T(d.name,lang)}</div><div style={{fontSize:'18px',fontWeight:800,color:lv?LEVELS[lv].color:'#94A3B8'}}>{sc?sc.toFixed(2):'—'}/5</div></div><div style={{fontSize:'11px',fontWeight:600,color:lv?LEVELS[lv].color:'#94A3B8',background:lv?LEVELS[lv].bg:'#F1F5F9',padding:'4px 12px',borderRadius:'99px',border:`1.5px solid ${lv?LEVELS[lv].color:'#E2E8F0'}`}}>{lv?T(LEVELS[lv],lang):'—'}</div></div>);})}
+      </div>
+      <div style={{...card}}>
+        {aiLoading?(<div style={{textAlign:'center',padding:'56px',color:'#64748B'}}><div style={{fontSize:'40px',marginBottom:'14px'}}>⏳</div><div style={{fontSize:'15px',fontWeight:500}}>{t('Claude AI is analysing your assessment scores and generating a personalised recommendations report...','كلود يحلّل درجات تقييمك ويولّد تقرير توصيات مخصصاً لمؤسستك...')}</div></div>)
+        :aiRec?(<div style={{whiteSpace:'pre-wrap',fontSize:'14px',lineHeight:1.9,color:'#1E293B'}}>{aiRec}</div>)
+        :(<div style={{textAlign:'center',padding:'56px',color:'#64748B'}}><div style={{fontSize:'40px',marginBottom:'14px'}}>📋</div><div style={{fontSize:'15px',marginBottom:'20px',fontWeight:500}}>{t('Click the button to generate your personalised AI recommendations report based on your specific scores','اضغط الزر لتوليد تقرير التوصيات المخصص بناءً على درجاتك المحددة')}</div><button style={{...btn(navy),borderRadius:'10px',padding:'12px 28px',fontSize:'15px'}} onClick={genRecs}>{t('Generate AI Report','توليد تقرير الذكاء الاصطناعي')}</button></div>)}
+      </div>
+    </div></div>
+  );
+  return null;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App));
+</script>
+</body>
+</html>
